@@ -13,12 +13,11 @@ namespace MiniSumTests.Tests
         private static string GetExcelDataPath()
         {
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            string directPath = Path.Combine(baseDir, "Data", "bva-testcases.xlsx");
-            
+            string directPath = Path.Combine(baseDir, "Data", "BVA_TestData.xlsx");
+
             if (File.Exists(directPath)) return directPath;
 
-            // Thử tên file BVA_TestData.xlsx
-            string altPath = Path.Combine(baseDir, "Data", "BVA_TestData.xlsx");
+            string altPath = Path.Combine(baseDir, "Data", "bva-testcases.xlsx");
             if (File.Exists(altPath)) return altPath;
 
             return directPath;
@@ -37,20 +36,20 @@ namespace MiniSumTests.Tests
             var loginPage = new LoginPage(driver);
             loginPage.Login("admin", "1234");
 
-            // Chờ chuyển cảnh LoginForm -> CalculatorForm và switch window
-            System.Threading.Thread.Sleep(1500);
-            var handles = driver.WindowHandles;
-            if (handles != null && handles.Count > 0)
-            {
-                driver.SwitchTo().Window(handles[0]);
-            }
+            // Chờ chuyển cảnh LoginForm -> CalculatorForm bằng Explicit Wait
+            WaitAndSwitchToWindow("MiniSum - Tinh tong");
 
             // 2. Nhập A, B và tính tổng qua Page Object CalculatorPage
             var calcPage = new CalculatorPage(driver);
             calcPage.CalculateSum(a, b);
+            calcPage.WaitForCalculationFeedback();
 
-            // 3. Checkpoint kiểm tra kết quả tính tổng với Expected từ Excel
-            Assert.That(calcPage.GetResult(), Is.EqualTo(expectedResult));
+            // 3. Checkpoint kiểm tra kết quả tính tổng hoặc trạng thái LOI với Expected từ Excel
+            string normalizedExpected = string.Equals(expectedResult, "ERROR", StringComparison.OrdinalIgnoreCase)
+                ? "LOI"
+                : expectedResult;
+
+            Assert.That(calcPage.GetResult(), Is.EqualTo(normalizedExpected));
         }
     }
 }

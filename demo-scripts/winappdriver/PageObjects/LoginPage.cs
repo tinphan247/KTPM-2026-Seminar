@@ -1,5 +1,7 @@
-using OpenQA.Selenium.Appium.Windows;
+using System;
 using OpenQA.Selenium;
+using OpenQA.Selenium.Appium.Windows;
+using OpenQA.Selenium.Support.UI;
 
 namespace MiniSumTests.PageObjects
 {
@@ -12,27 +14,57 @@ namespace MiniSumTests.PageObjects
             _driver = driver;
         }
 
-        public WindowsElement TxtUser => _driver.FindElementByName("Tai khoan:");
-        public WindowsElement TxtPass => _driver.FindElementByName("Mat khau:");
-        
-        public WindowsElement BtnLogin => _driver.FindElementByName("DANG NHAP");
+        private WindowsElement FindByIdOrName(string accessibilityId, string fallbackName)
+        {
+            try
+            {
+                return _driver.FindElementByAccessibilityId(accessibilityId);
+            }
+            catch (WebDriverException)
+            {
+                return _driver.FindElementByName(fallbackName);
+            }
+        }
 
-        // Nhãn thông báo kết quả/lỗi: 
-        // Có thể tìm theo Name hoặc bắt theo loại TextBlock/Label trong cửa sổ
-      public WindowsElement LblMessage => _driver.FindElementByXPath(
-    "//Text[contains(@Name, 'Sai') or contains(@Name, 'tai khoan') or contains(@Name, 'thanh cong') or contains(@Name, 'thành công')]"
-);
+        public WindowsElement TxtUser => FindByIdOrName("txtUser", "Tai khoan:");
+        public WindowsElement TxtPass => FindByIdOrName("txtPass", "Mat khau:");
+        public WindowsElement BtnLogin => FindByIdOrName("btnLogin", "DANG NHAP");
+
+        public WindowsElement LblMessage
+        {
+            get
+            {
+                try
+                {
+                    return _driver.FindElementByAccessibilityId("lblMessage");
+                }
+                catch (WebDriverException)
+                {
+                    return _driver.FindElementByXPath(
+                        "//Text[contains(@Name, 'Sai') or contains(@Name, 'tai khoan') or contains(@Name, 'thanh cong') or contains(@Name, 'Vui long') or contains(@Name, 'khong duoc de trong')]"
+                    );
+                }
+            }
+        }
+
+        private static void ClearAndType(WindowsElement element, string text)
+        {
+            element.Click();
+            element.Clear();
+            if (!string.IsNullOrEmpty(text))
+            {
+                element.SendKeys(text);
+            }
+        }
 
         public void EnterUsername(string username)
         {
-            TxtUser.Clear();
-            TxtUser.SendKeys(username);
+            ClearAndType(TxtUser, username);
         }
 
         public void EnterPassword(string password)
         {
-            TxtPass.Clear();
-            TxtPass.SendKeys(password);
+            ClearAndType(TxtPass, password);
         }
 
         public void ClickLogin()
@@ -51,15 +83,72 @@ namespace MiniSumTests.PageObjects
         {
             try
             {
-                return LblMessage.Text;
+                return (LblMessage.Text ?? string.Empty).Trim();
             }
-            catch
+            catch (WebDriverException)
             {
-                // Fallback nếu thông báo dạng MessageBox popup
-                var alert = _driver.SwitchTo().Alert();
-                string text = alert.Text;
-                alert.Accept();
-                return text;
+                return string.Empty;
+            }
+        }
+
+        public string WaitForMessage(string expectedMessage, int timeoutSeconds = 5)
+        {
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(timeoutSeconds))
+            {
+                PollingInterval = TimeSpan.FromMilliseconds(100)
+            };
+            wait.IgnoreExceptionTypes(typeof(NoSuchElementException), typeof(StaleElementReferenceException), typeof(WebDriverException));
+
+            string lastText = string.Empty;
+            try
+            {
+                wait.Until(_ =>
+                {
+                    lastText = GetMessage();
+                    return string.Equals(lastText, expectedMessage, StringComparison.Ordinal);
+                });
+            }
+            catch (WebDriverTimeoutException)
+            {
+                // Trả về giá trị đọc được gần nhất để Assert báo rõ sự khác biệt
+            }
+
+            return lastText;
+        }
+
+        public string WaitForNonEmptyMessage(int timeoutSeconds = 5)
+        {
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(timeoutSeconds))
+            {
+                PollingInterval = TimeSpan.FromMilliseconds(100)
+            };
+            wait.IgnoreExceptionTypes(typeof(NoSuchElementException), typeof(StaleElementReferenceException), typeof(WebDriverException));
+
+            string lastText = string.Empty;
+            try
+            {
+                wait.Until(_ =>
+                {
+                    lastText = GetMessage();
+                    return !string.IsNullOrWhiteSpace(lastText);
+                });
+            }
+            catch (WebDriverTimeoutException)
+            {
+            }
+
+            return lastText;
+        }
+
+        public bool IsDisplayed()
+        {
+            try
+            {
+                return TxtUser.Displayed && BtnLogin.Displayed;
+            }
+            catch (WebDriverException)
+            {
+                return false;
             }
         }
     }

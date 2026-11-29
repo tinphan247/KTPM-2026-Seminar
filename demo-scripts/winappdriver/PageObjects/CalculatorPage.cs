@@ -22,7 +22,14 @@ namespace MiniSumTests.PageObjects
             }
             catch (WebDriverException)
             {
-                return _driver.FindElementByName(fallbackName);
+                try
+                {
+                    return _driver.FindElementByName(fallbackName);
+                }
+                catch (WebDriverException)
+                {
+                    return _driver.FindElementByXPath($"//*[@AutomationId='{accessibilityId}' or @Name='{fallbackName}']");
+                }
             }
         }
 
@@ -81,11 +88,6 @@ namespace MiniSumTests.PageObjects
         {
             element.Click();
             element.Clear();
-            if (!string.IsNullOrEmpty(element.Text))
-            {
-                element.SendKeys(Keys.Control + "a" + Keys.Control);
-                element.SendKeys(Keys.Backspace);
-            }
             if (!string.IsNullOrEmpty(text))
             {
                 element.SendKeys(text);

@@ -13,6 +13,8 @@ namespace MiniSumTests.Tests
     public class BaseTest
     {
         protected WindowsDriver<WindowsElement> driver;
+        private readonly List<WindowsDriver<WindowsElement>> _previousSessions = new();
+        private string _initialWindowHandle;
         protected const string WinAppDriverUrl = "http://127.0.0.1:4723";
 
         protected virtual string GetAppPath()
@@ -41,8 +43,9 @@ namespace MiniSumTests.Tests
         }
 
         /// <summary>
-        /// Chờ bằng Explicit Wait cho tới khi cửa sổ có tiêu đề expectedTitle xuất hiện và switch sang handle đó.
-        /// Không sử dụng Thread.Sleep cứng.
+        /// Chờ bằng Explicit Wait cho tới khi cửa sổ đích (expectedTitle) xuất hiện và switch sang handle mới.
+        /// Lưu ý: WinAppDriver v0.3 Beta chưa hỗ trợ endpoint GET /title (trả về Command not implemented),
+        /// nên luôn kiểm tra bằng control đặc trưng theo AccessibilityId trên từng handle (txtA/btnSum hoặc txtUser/btnLogin).
         /// </summary>
         protected void WaitAndSwitchToWindow(string expectedTitle, int timeoutSeconds = 10)
         {
@@ -52,48 +55,133 @@ namespace MiniSumTests.Tests
             };
             wait.IgnoreExceptionTypes(
                 typeof(NoSuchWindowException),
+                typeof(NoSuchElementException),
                 typeof(StaleElementReferenceException),
                 typeof(WebDriverException)
             );
 
-            var lastSeenTitles = new List<string>();
-            bool switched = wait.Until(d =>
+            try
             {
-                lastSeenTitles.Clear();
-                var handles = d.WindowHandles;
-                if (handles == null || handles.Count == 0)
-                {
-                    return false;
-                }
+                driver.Manage().Timeouts().ImplicitWait = TimeSpan.Zero;
+            }
+            catch { }
 
-                foreach (string handle in handles)
+            try
+            {
+                wait.Until(d =>
                 {
+                    var candidateHandles = new List<string>();
                     try
                     {
-                        d.SwitchTo().Window(handle);
-                        string title = d.Title ?? string.Empty;
-                        lastSeenTitles.Add(title);
-
-                        if (string.Equals(title.Trim(), expectedTitle, StringComparison.Ordinal))
+                        var handles = d.WindowHandles;
+                        if (handles != null)
                         {
+                            candidateHandles.AddRange(handles);
+                        }
+                    }
+                    catch { }
+
+                    // Khi CalculatorForm gọi Close() sau Logout, WinAppDriver v0.3 có thể báo lỗi ở get_WindowHandles()
+                    // vì cửa sổ hiện tại vừa bị đóng. LoginForm chỉ Hide() rồi Show() lại nên vẫn giữ nguyên _initialWindowHandle.
+                    if (!string.IsNullOrEmpty(_initialWindowHandle) && !candidateHandles.Contains(_initialWindowHandle))
+                    {
+                        candidateHandles.Add(_initialWindowHandle);
+                    }
+
+                    foreach (string h in candidateHandles)
+                    {
+                        try
+                        {
+                            d.SwitchTo().Window(h);
+
+                            // 1. Thử đọc Title (nếu bản WinAppDriver hỗ trợ)
+                            try
+                            {
+                                string title = (d.Title ?? string.Empty).Trim();
+                                if (string.Equals(title, expectedTitle, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    return true;
+                                }
+                            }
+                            catch { }
+
+                            // 2. Xác minh trực tiếp bằng AccessibilityId đặc trưng của màn hình đích
+                            if (IsTargetScreenReady(driver, expectedTitle))
+                            {
+                                return true;
+                            }
+                        }
+                        catch { }
+                    }
+
+                    // 3. Fallback cho WinAppDriver v0.3 Beta sau khi form cũ gọi Close() (session cũ trả về 500):
+                    // Mở Desktop Root session (app = "Root") và kiểm tra cửa sổ + control đặc trưng đang hiển thị.
+                    WindowsDriver<WindowsElement> rootDriver = null;
+                    try
+                    {
+                        var rootOptions = new AppiumOptions();
+                        rootOptions.AddAdditionalCapability("app", "Root");
+                        rootOptions.AddAdditionalCapability("deviceName", "WindowsPC");
+                        rootOptions.AddAdditionalCapability("platformName", "Windows");
+
+                        rootDriver = new WindowsDriver<WindowsElement>(new Uri(WinAppDriverUrl), rootOptions);
+                        rootDriver.Manage().Timeouts().ImplicitWait = TimeSpan.Zero;
+
+                        var targetWin = rootDriver.FindElementByName(expectedTitle);
+                        if (targetWin != null && targetWin.Displayed && IsTargetScreenReady(rootDriver, expectedTitle))
+                        {
+                            rootDriver.Manage().Timeouts().ImplicitWait = TimeSpan.FromSeconds(3);
+                            _previousSessions.Add(driver);
+                            driver = rootDriver;
+                            rootDriver = null;
                             return true;
                         }
                     }
-                    catch (WebDriverException)
+                    catch { }
+                    finally
                     {
-                        // Bỏ qua handle cửa sổ đang ở trạng thái Hide() hoặc vừa đóng
+                        if (rootDriver != null)
+                        {
+                            try { rootDriver.Quit(); rootDriver.Dispose(); } catch { }
+                        }
                     }
-                }
 
-                return false;
-            });
-
-            if (!switched)
-            {
-                throw new WebDriverTimeoutException(
-                    $"Không tìm thấy cửa sổ '{expectedTitle}' sau {timeoutSeconds}s. Các cửa sổ thấy được: [{string.Join(", ", lastSeenTitles)}]"
-                );
+                    return false;
+                });
             }
+            finally
+            {
+                try
+                {
+                    driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromSeconds(3);
+                }
+                catch { }
+            }
+        }
+
+        private static bool IsTargetScreenReady(WindowsDriver<WindowsElement> targetDriver, string expectedTitle)
+        {
+            try
+            {
+                if (expectedTitle.Contains("Tinh tong", StringComparison.OrdinalIgnoreCase))
+                {
+                    var txtA = targetDriver.FindElementByAccessibilityId("txtA");
+                    return txtA != null && txtA.Displayed;
+                }
+                if (expectedTitle.Contains("Dang nhap", StringComparison.OrdinalIgnoreCase))
+                {
+                    var txtUser = targetDriver.FindElementByAccessibilityId("txtUser");
+                    return txtUser != null && txtUser.Displayed;
+                }
+                if (expectedTitle.Contains("Lich su", StringComparison.OrdinalIgnoreCase))
+                {
+                    var lstHistory = targetDriver.FindElementByAccessibilityId("lstHistory");
+                    return lstHistory != null && lstHistory.Displayed;
+                }
+            }
+            catch { }
+
+            return false;
         }
 
         private static void KillLingeringMiniSumProcesses()
@@ -132,6 +220,7 @@ namespace MiniSumTests.Tests
 
             driver = new WindowsDriver<WindowsElement>(new Uri(WinAppDriverUrl), options);
             driver.Manage().Timeouts().ImplicitWait = TimeSpan.FromSeconds(3);
+            try { _initialWindowHandle = driver.CurrentWindowHandle; } catch { _initialWindowHandle = null; }
         }
 
         [TearDown]
@@ -165,21 +254,16 @@ namespace MiniSumTests.Tests
 
             if (driver != null)
             {
-                try
-                {
-                    driver.CloseApp();
-                }
-                catch { }
-
-                try
-                {
-                    driver.Quit();
-                    driver.Dispose();
-                }
-                catch { }
-
+                try { driver.CloseApp(); } catch { }
+                try { driver.Quit(); driver.Dispose(); } catch { }
                 driver = null;
             }
+
+            foreach (var oldSession in _previousSessions)
+            {
+                try { oldSession.Quit(); oldSession.Dispose(); } catch { }
+            }
+            _previousSessions.Clear();
 
             KillLingeringMiniSumProcesses();
         }

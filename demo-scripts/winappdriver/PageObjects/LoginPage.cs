@@ -51,11 +51,6 @@ namespace MiniSumTests.PageObjects
         {
             element.Click();
             element.Clear();
-            if (!string.IsNullOrEmpty(element.Text))
-            {
-                element.SendKeys(Keys.Control + "a" + Keys.Control);
-                element.SendKeys(Keys.Backspace);
-            }
             if (!string.IsNullOrEmpty(text))
             {
                 element.SendKeys(text);

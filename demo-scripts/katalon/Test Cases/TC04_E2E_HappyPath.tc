@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TestCaseEntity>
+   <description>Demo luồng End-to-End Happy Path: Login -&gt; Calculator -&gt; Nhập A, B -&gt; Verify -&gt; Logout</description>
+   <name>TC04_E2E_HappyPath</name>
+   <tag></tag>
+   <comment></comment>
+   <testCaseGuid>d4e5f6a7-8901-4b23-c456-7890abcdef12</testCaseGuid>
+</TestCaseEntity>

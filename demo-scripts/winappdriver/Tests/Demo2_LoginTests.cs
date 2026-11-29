@@ -13,8 +13,14 @@ namespace MiniSumTests.Tests
             var loginPage = new LoginPage(driver);
             loginPage.Login("admin", "1234");
 
-            // Checkpoint kiểm tra thông báo đăng nhập thành công
-            Assert.That(loginPage.GetMessage(), Is.EqualTo("Dang nhap thanh cong!"));
+            // Checkpoint kiểm tra thông báo đăng nhập thành công (MiniSum dùng chuỗi ASCII không dấu)
+            string msg = loginPage.WaitForMessage("Dang nhap thanh cong");
+            Assert.That(msg, Is.EqualTo("Dang nhap thanh cong"));
+
+            // Xác nhận chuyển sang màn hình Tính tổng bằng Explicit Wait
+            WaitAndSwitchToWindow("MiniSum - Tinh tong");
+            var calcPage = new CalculatorPage(driver);
+            Assert.That(calcPage.IsDisplayed(), Is.True, "Không chuyển sang màn hình Tính tổng sau khi đăng nhập thành công.");
         }
 
         [Test]
@@ -25,7 +31,8 @@ namespace MiniSumTests.Tests
             loginPage.Login("admin", "wrong_password");
 
             // Checkpoint kiểm tra thông báo lỗi
-            Assert.That(loginPage.GetMessage(), Does.Contain("Sai tai khoan hoac mat khau").Or.Contain("Sai").Or.Not.Empty);
+            string msg = loginPage.WaitForMessage("Sai tai khoan hoac mat khau");
+            Assert.That(msg, Is.EqualTo("Sai tai khoan hoac mat khau"));
         }
 
         [Test]
@@ -37,8 +44,8 @@ namespace MiniSumTests.Tests
 
             // Cố tình Assert sai để kích hoạt TearDown chụp ảnh màn hình
             // Bỏ comment dòng dưới khi muốn quay clip demo chụp màn hình tự động
-            // Assert.That(loginPage.GetMessage(), Is.EqualTo("Chuỗi không bao giờ xuất hiện!"));
-            
+            // Assert.That(loginPage.WaitForNonEmptyMessage(), Is.EqualTo("Chuỗi không bao giờ xuất hiện!"));
+
             Assert.Pass("Bỏ qua test này khi chạy chính thức; mở ra khi cần test chụp màn hình.");
         }
     }

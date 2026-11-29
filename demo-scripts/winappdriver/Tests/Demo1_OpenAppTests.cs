@@ -1,5 +1,5 @@
 using NUnit.Framework;
-using MiniSumTests.Tests;
+using MiniSumTests.PageObjects;
 
 namespace MiniSumTests.Tests
 {
@@ -13,11 +13,9 @@ namespace MiniSumTests.Tests
             // 1. Kiểm tra session WinAppDriver đã khởi tạo thành công
             Assert.That(driver, Is.Not.Null, "Không thể kết nối hoặc khởi tạo session tới WinAppDriver.");
 
-            // 2. Kiểm tra cửa sổ chính của ứng dụng được hiển thị
-            // Dùng FindElementByXPath để lấy Window/Pane chính thay vì gọi driver.Title
-            var loginBtn = driver.FindElementByName("DANG NHAP");
-            Assert.That(loginBtn.Displayed, Is.True, "Cửa sổ đăng nhập không hiển thị nút DANG NHAP.");
-            System.Threading.Thread.Sleep(50000);
+            // 2. Kiểm tra cửa sổ đăng nhập hiển thị sẵn sàng
+            var loginPage = new LoginPage(driver);
+            Assert.That(loginPage.IsDisplayed(), Is.True, "Cửa sổ đăng nhập không hiển thị đầy đủ control (txtUser / btnLogin).");
         }
     }
 }

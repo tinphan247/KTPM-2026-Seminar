@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Project>
+   <description>Starter Kit bai tap thuc hanh Katalon Studio - MiniSum (chi gom Object Repository san)</description>
+   <name>MiniSum_Starter</name>
+   <tag></tag>
+   <UUID>c0fbc2fd-7c0a-4c22-b845-60b714384525</UUID>
+   <createdEdition>FREE</createdEdition>
+   <createdVersion>11.7.0</createdVersion>
+   <freeLicense>true</freeLicense>
+   <migratedVersion>5.9.0</migratedVersion>
+   <modifiedEdition>FREE</modifiedEdition>
+   <modifiedVersion>11.7.0</modifiedVersion>
+   <pageLoadTimeout>0</pageLoadTimeout>
+   <timeStampInProperties>false</timeStampInProperties>
+   <type>GENERIC</type>
+</Project>

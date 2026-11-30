@@ -44,7 +44,7 @@ String actualMsg = Windows.getAttribute(findWindowsObject('Object Repository/Min
 assert actualMsg == 'Sai tai khoan hoac mat khau' : "Kỳ vọng 'Sai tai khoan hoac mat khau', nhưng nhận được '${actualMsg}'"
 
 // Bước 5: Checkpoint #2 — Xác minh vẫn ở màn hình Đăng nhập (không bị chuyển trang)
-Windows.verifyElementPresent(findWindowsObject('Object Repository/MiniSum/Login/winLogin'), 5)
+Windows.verifyElementPresent(findWindowsObject('Object Repository/MiniSum/Login/btnSubmit'), 5)
 
 // Bước 6: Bonus Checkpoint #3 — Xác minh trường mật khẩu đã bị xóa tự động (UX pattern)
 String passValue = Windows.getAttribute(findWindowsObject('Object Repository/MiniSum/Login/txtPass'), 'Value')

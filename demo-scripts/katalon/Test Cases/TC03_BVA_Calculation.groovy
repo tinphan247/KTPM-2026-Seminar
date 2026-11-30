@@ -33,7 +33,7 @@ if (!appPath || !new File(appPath).exists()) {
 boolean isCalcOpen = false
 try {
     Windows.switchToWindowTitle('MiniSum - Tinh tong', FailureHandling.OPTIONAL)
-    isCalcOpen = Windows.verifyElementPresent(findWindowsObject('Object Repository/MiniSum/Calculator/winMain'), 1, FailureHandling.OPTIONAL)
+    isCalcOpen = Windows.verifyElementPresent(findWindowsObject('Object Repository/MiniSum/Calculator/txtA'), 1, FailureHandling.OPTIONAL)
 } catch (Exception ignored) {}
 
 if (!isCalcOpen) {
@@ -42,8 +42,9 @@ if (!isCalcOpen) {
     Windows.setText(findWindowsObject('Object Repository/MiniSum/Login/txtUser'), 'admin')
     Windows.sendKeys(findWindowsObject('Object Repository/MiniSum/Login/txtPass'), '1234')
     Windows.click(findWindowsObject('Object Repository/MiniSum/Login/btnSubmit'))
+    Windows.delay(2)
     Windows.switchToWindowTitle('MiniSum - Tinh tong')
-    Windows.verifyElementPresent(findWindowsObject('Object Repository/MiniSum/Calculator/winMain'), 10)
+    Windows.verifyElementPresent(findWindowsObject('Object Repository/MiniSum/Calculator/txtA'), 10)
 }
 
 // Bước 2: Lấy dữ liệu kiểm thử (A, B, Expected được bind từ file Excel qua Test Suite)

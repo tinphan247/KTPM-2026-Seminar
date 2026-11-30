@@ -46,8 +46,9 @@ String successMsg = Windows.getAttribute(findWindowsObject('Object Repository/Mi
 assert successMsg == 'Dang nhap thanh cong' : "Kỳ vọng 'Dang nhap thanh cong', nhưng nhận được '${successMsg}'"
 
 // Bước 6: Checkpoint #2 — Chuyển sang cửa sổ Calculator và xác minh xuất hiện
+Windows.delay(2)
 Windows.switchToWindowTitle('MiniSum - Tinh tong')
-Windows.verifyElementPresent(findWindowsObject('Object Repository/MiniSum/Calculator/winMain'), 10)
+Windows.verifyElementPresent(findWindowsObject('Object Repository/MiniSum/Calculator/txtA'), 10)
 
 // Bước 7: Đóng ứng dụng
 Windows.closeApplication()
